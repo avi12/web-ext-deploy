@@ -27,6 +27,8 @@ import {
 } from "./opera-types.js";
 
 const UPLOAD_CHUNK_SIZE_BYTES = 1024 * 1024;
+// Opera versions this cookie's name (INGRESSCOOKIE_API, then INGRESSCOOKIE_API_V2), so only the stem is matched
+const STICKY_SESSION_COOKIE_PREFIX = "INGRESSCOOKIE_API";
 
 let httpClient: ReturnType<typeof createOperaHttpClient>;
 
@@ -53,7 +55,7 @@ function createOperaHttpClient({
   let { csrftoken, sessionid } = cookies;
 
   // Opera's file-upload endpoint sits behind an nginx ingress that pins a chunked upload to a single
-  // backend pod via a Set-Cookie sticky-session cookie (INGRESSCOOKIE_API). Every chunk and the finalize
+  // backend pod via a Set-Cookie sticky-session cookie. Every chunk and the finalize
   // must carry it or the chunks scatter across pods and reassembly fails ("not a valid ZIP" / 500).
   let stickySessionCookie = "";
 
@@ -65,7 +67,7 @@ function createOperaHttpClient({
   }
 
   function absorbSetCookies(response: HttpLikeResponse) {
-    const setCookie = response.setCookies?.find(cookie => cookie.startsWith("INGRESSCOOKIE_API="));
+    const setCookie = response.setCookies?.find(cookie => cookie.startsWith(STICKY_SESSION_COOKIE_PREFIX));
     if (!setCookie) {
       return;
     }
